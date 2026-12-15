@@ -17,8 +17,15 @@ android {
         applicationId = "com.fileport.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        // tag 构建（如 refs/tags/v1.2.1）自动注入版本；本地/分支构建用回退值
+        val gitTag = System.getenv("GITHUB_REF_NAME")
+            ?.takeIf { it.startsWith("v") }
+            ?.removePrefix("v")
+        versionCode = gitTag?.let { v ->
+            val p = v.split(".").map { it.toIntOrNull() ?: 0 }
+            (p.getOrElse(0) { 0 } * 10000 + p.getOrElse(1) { 0 } * 100 + p.getOrElse(2) { 0 })
+        } ?: 10201
+        versionName = gitTag ?: "1.2.1"
     }
 
     buildTypes {
