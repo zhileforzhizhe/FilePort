@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val settings by FilePortApp.settings.settingsFlow.collectAsStateWithLifecycle()
+    val settings by FilePortApp.settingsState.collectAsStateWithLifecycle()
     val running by ServerRuntime.running.collectAsStateWithLifecycle()
 
     var showPortDialog by remember { mutableStateOf(false) }

@@ -1,20 +1,20 @@
 package com.fileport.app.server
 
 import android.content.Context
-import android.net.Uri
 import com.fileport.app.data.AppSettings
 import com.fileport.app.data.SharedDir
 import com.fileport.app.net.NetUtil
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
+import io.ktor.http.content.streamProvider
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.application.install
-import io.ktor.server.engine.EmbeddedServer
+import io.ktor.server.engine.ApplicationEngine
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
-import io.ktor.server.plugins.origin.origin
+import io.ktor.server.plugins.origin
 import io.ktor.server.plugins.partialcontent.PartialContent
 import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.header
@@ -55,7 +55,7 @@ data class MsgDto(val ok: Boolean = true, val msg: String = "")
 object ServerManager {
 
     @Volatile
-    private var server: EmbeddedServer<*, *>? = null
+    private var server: ApplicationEngine? = null
 
     fun isRunning(): Boolean = server != null
 
@@ -63,9 +63,9 @@ object ServerManager {
         if (server != null) return true
         val appContext = context.applicationContext
         return try {
-            val srv = embeddedServer(Netty, host = "::", port = s.port) {
-                install(PartialContent)
+            val srv = embeddedServer(Netty, port = s.port, host = "::") {
                 routing {
+                    install(PartialContent)
                     get("/{token}") {
                         val token = call.parameters["token"] ?: ""
                         if (token != s.token) {

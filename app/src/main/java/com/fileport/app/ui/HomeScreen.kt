@@ -83,7 +83,7 @@ fun HomeScreen(onAbout: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     val snackbar = remember { SnackbarHostState() }
 
-    val settings by FilePortApp.settings.settingsFlow.collectAsStateWithLifecycle()
+    val settings by FilePortApp.settingsState.collectAsStateWithLifecycle()
     val running by ServerRuntime.running.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { FilePortApp.settings.ensureToken() }

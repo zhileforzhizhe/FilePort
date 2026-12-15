@@ -76,7 +76,7 @@ fun ShareScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    val settings by FilePortApp.settings.settingsFlow.collectAsStateWithLifecycle()
+    val settings by FilePortApp.settingsState.collectAsStateWithLifecycle()
 
     var hasPerm by remember { mutableStateOf(hasStoragePermission()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hasPerm = hasStoragePermission() }

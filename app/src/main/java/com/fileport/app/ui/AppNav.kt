@@ -34,7 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun FilePortRoot() {
-    val settings by FilePortApp.settings.settingsFlow.collectAsStateWithLifecycle()
+    val settings by FilePortApp.settingsState.collectAsStateWithLifecycle()
     FilePortTheme(themeMode = settings.themeMode, dynamicColor = settings.dynamicColor) {
         AppNav()
     }
