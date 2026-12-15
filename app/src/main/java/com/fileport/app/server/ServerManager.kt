@@ -173,6 +173,8 @@ object ServerManager {
             "js" -> ContentType.Text.JavaScript
             else -> ContentType.Application.OctetStream
         }
+        // 禁止缓存：App 升级后网页逻辑变化，缓存会导致新旧资源混用而白屏
+        call.response.header("Cache-Control", "no-store")
         val bytes = context.assets.open("web/$safe").use { it.readBytes() }
         call.respondBytes(bytes, ct)
     }
