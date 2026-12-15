@@ -1,6 +1,7 @@
 package com.fileport.app.server
 
 import android.content.Context
+import com.fileport.app.FilePortApp
 import com.fileport.app.data.AppSettings
 import com.fileport.app.data.SharedDir
 import com.fileport.app.net.NetUtil
@@ -28,6 +29,7 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import java.io.File
 import java.net.URLEncoder
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -60,14 +62,15 @@ object ServerManager {
 
     fun isRunning(): Boolean = server != null
 
-    fun start(context: Context, s: AppSettings): Boolean {
+    fun start(context: Context, port: Int): Boolean {
         if (server != null) return true
         val appContext = context.applicationContext
         return try {
-            val srv = embeddedServer(Netty, port = s.port, host = "::") {
+            val srv = embeddedServer(Netty, port = port, host = "::") {
                 routing {
                     install(PartialContent)
                     get("/{token}") {
+                        val s = currentSettings()
                         val token = call.parameters["token"] ?: ""
                         if (token != s.token) {
                             call.respond(HttpStatusCode.Forbidden, "Forbidden")
@@ -76,23 +79,36 @@ object ServerManager {
                         }
                     }
                     get("/{token}/{rest...}") {
-                        handle(appContext, s, call)
+                        handle(appContext, call)
                     }
                     post("/{token}/{rest...}") {
-                        handle(appContext, s, call)
+                        handle(appContext, call)
                     }
                 }
             }
             srv.start(wait = false)
             server = srv
             ServerRuntime.running.value = true
-            ServerRuntime.port.value = s.port
-            ServerRuntime.allowUpload.value = s.allowUpload
-            ServerRuntime.allowPublic.value = s.allowPublic
+            ServerRuntime.port.value = port
+            ServerRuntime.allowUpload.value = currentSettings().allowUpload
+            ServerRuntime.allowPublic.value = currentSettings().allowPublic
             true
         } catch (e: Throwable) {
             ServerRuntime.log("本机", "启动失败", e.message ?: e.toString())
             false
+        }
+    }
+
+    /**
+     * 每次请求实时读取设置（DataStore 热流缓存）。
+     * 服务运行中在「共享」页增删目录、开关上传/公网访问立即生效，无需重启。
+     * 热流尚未完成首次发射时（如开机自启刚拉起进程），回退阻塞读 DataStore 首值。
+     */
+    private fun currentSettings(): AppSettings {
+        val s = FilePortApp.settingsState.value
+        if (s.token.isNotEmpty()) return s
+        return kotlinx.coroutines.runBlocking {
+            FilePortApp.settings.settingsFlow.first()
         }
     }
 
@@ -120,7 +136,8 @@ object ServerManager {
 
     // ------------------------------------------------------------------
 
-    private suspend fun handle(context: Context, s: AppSettings, call: ApplicationCall) {
+    private suspend fun handle(context: Context, call: ApplicationCall) {
+        val s = currentSettings()
         val token = call.parameters["token"] ?: ""
         if (token != s.token) {
             call.respond(HttpStatusCode.Forbidden, "Forbidden")

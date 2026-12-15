@@ -24,8 +24,8 @@ android {
         versionCode = gitTag?.let { v ->
             val p = v.split(".").map { it.toIntOrNull() ?: 0 }
             (p.getOrElse(0) { 0 } * 10000 + p.getOrElse(1) { 0 } * 100 + p.getOrElse(2) { 0 })
-        } ?: 10201
-        versionName = gitTag ?: "1.2.1"
+        } ?: 10202
+        versionName = gitTag ?: "1.2.2"
     }
 
     buildTypes {

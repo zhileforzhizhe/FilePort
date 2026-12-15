@@ -51,14 +51,17 @@ class ServerService : Service() {
             Thread {
                 ServerManager.stopAndWait()
                 runBlocking { FilePortApp.settings.ensureToken() }
-                val s = runBlocking { FilePortApp.settings.settingsFlow.first() }
-                if (!ServerManager.start(this, s)) stopSelf()
+                // 读取一次设置：拿到端口，并确保 DataStore 已完成首次发射
+                // （ServerManager 每次请求从 settingsState 热流实时读取，
+                //  运行中增删共享目录立即生效，无需重启）
+                val port = runBlocking { FilePortApp.settings.settingsFlow.first() }.port
+                if (!ServerManager.start(this, port)) stopSelf()
             }.start()
         } else if (!ServerManager.isRunning()) {
             Thread {
                 runBlocking { FilePortApp.settings.ensureToken() }
-                val s = runBlocking { FilePortApp.settings.settingsFlow.first() }
-                if (!ServerManager.start(this, s)) stopSelf()
+                val port = runBlocking { FilePortApp.settings.settingsFlow.first() }.port
+                if (!ServerManager.start(this, port)) stopSelf()
             }.start()
         }
         return START_STICKY

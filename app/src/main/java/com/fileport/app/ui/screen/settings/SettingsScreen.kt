@@ -114,7 +114,7 @@ fun SettingsPager(
                             checked = settings.allowPublic,
                             onCheckedChange = {
                                 scope.launch { FilePortApp.settings.setAllowPublic(it) }
-                                restartIfRunning()
+                                // 服务端实时读取设置，切换立即生效，无需重启（不打断传输）
                             },
                         )
                         SwitchPreference(
@@ -123,7 +123,6 @@ fun SettingsPager(
                             checked = settings.allowUpload,
                             onCheckedChange = {
                                 scope.launch { FilePortApp.settings.setAllowUpload(it) }
-                                restartIfRunning()
                             },
                         )
                         SwitchPreference(
