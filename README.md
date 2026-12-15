@@ -1,10 +1,11 @@
 # FilePort
 
 通过网页在设备间传输文件的 Android 应用。手机上启动内嵌的 HTTP 文件服务器，
-其他设备用浏览器打开链接即可下载文件；也可以在设置中开启网页上传，实现双向传输。
+其他设备用浏览器打开链接即可浏览、下载文件；也可以在设置中开启网页上传，实现双向传输。
 
-界面设计风格与动效致敬 [KernelSU](https://github.com/tiann/KernelSU)（Material 3、
-底部导航、状态大卡、动态取色），本项目未使用其任何代码。
+App 界面复刻 [KernelSU 管理器](https://github.com/tiann/KernelSU)（Miuix / 小米澎湃风格），
+直接基于同一 [miuix](https://github.com/miuix-kmp/miuix) 组件库构建，
+并复用了 KernelSU 的部分界面组件代码，视觉与交互和 KernelSU 保持一致。
 
 ## 功能
 
@@ -16,7 +17,7 @@
 - **一键复制与二维码**：每条地址可一键复制完整链接（内含随机令牌防扫描），也可生成二维码分享
 - **访问控制**：「允许公网访问」开关，关闭后仅同网络设备可访问
 - **访问日志**：记录每一次下载与上传的时间、来源地址和文件
-- **开机自启、主题切换、Material You 动态取色**
+- **开机自启、主题切换**，界面跟随系统深浅色
 
 ## 下载
 
@@ -30,10 +31,10 @@
 
 ## 使用说明
 
-1. 安装并打开 FilePort，首页点击「启动服务器」
+1. 安装并打开 FilePort，首页点击状态卡启动服务
 2. 首次使用会请求通知权限（用于前台服务常驻通知）
 3. 切换到「共享」页，授予「所有文件访问」权限后添加要共享的目录
-4. 回到首页，复制「访问地址」卡片中的链接（或扫码），发给对方
+4. 回到首页，在「访问地址」卡片中复制链接（或点扫码图标），发给对方
 5. 对方在浏览器打开链接即可浏览和下载文件
 6. 需要对方传文件给你时，在「设置」中打开「允许网页上传」
 
@@ -59,14 +60,18 @@ cd FilePort
 ./gradlew assembleRelease
 ```
 
-需要 JDK 17+ 与 Android SDK（compileSdk 35）。
+需要 JDK 21 与 Android SDK（compileSdk 37.2）。
 
 ## 许可证
 
-[MIT](./LICENSE)
+[GPL-3.0](./LICENSE)
+
+本项目复用了 [KernelSU 管理器](https://github.com/tiann/KernelSU)（GPL-3.0）的界面组件代码，
+因此整体按 GPL-3.0 授权发布。
 
 ## 致谢
 
-- [KernelSU](https://github.com/tiann/KernelSU) —— 界面设计风格与交互灵感来源（GPL-3.0）
+- [KernelSU](https://github.com/tiann/KernelSU) —— 界面组件与设计风格来源（GPL-3.0）
+- [miuix](https://github.com/miuix-kmp/miuix) —— Miuix / 小米风格 Compose 组件库（Apache-2.0）
 - [Ktor](https://github.com/ktorio/ktor) —— 内嵌 HTTP 服务器
 - [Jetpack Compose](https://developer.android.com/compose) —— UI 框架

@@ -24,6 +24,7 @@ import io.ktor.server.response.respondFile
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import java.io.File
 import java.net.URLEncoder
@@ -75,6 +76,9 @@ object ServerManager {
                         }
                     }
                     get("/{token}/{rest...}") {
+                        handle(appContext, s, call)
+                    }
+                    post("/{token}/{rest...}") {
                         handle(appContext, s, call)
                     }
                 }
