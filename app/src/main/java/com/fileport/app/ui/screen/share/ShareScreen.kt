@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -213,7 +214,9 @@ fun SharePager(bottomInnerPadding: Dp) {
                                             imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
                                             contentDescription = "移除共享",
                                             tint = colorScheme.onSurfaceVariantSummary,
-                                            modifier = Modifier.padding(start = 8.dp),
+                                            modifier = Modifier
+                                                .padding(start = 8.dp)
+                                                .clickable { pendingDelete = dir.alias },
                                         )
                                     },
                                     onClick = { pendingDelete = dir.alias },

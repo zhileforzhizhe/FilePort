@@ -1,4 +1,4 @@
-/* FilePort 网页端逻辑：浏览 / 下载 / 上传 */
+/* FilePort 网页端逻辑：浏览 / 预览 / 下载 / 上传 */
 "use strict";
 
 (function () {
@@ -27,6 +27,13 @@
     dropzone: document.getElementById("dropzone"),
     uploadList: document.getElementById("uploadList"),
     uploadTarget: document.getElementById("uploadTarget"),
+    viewerBackdrop: document.getElementById("viewerBackdrop"),
+    viewer: document.getElementById("viewer"),
+    viewerName: document.getElementById("viewerName"),
+    viewerBody: document.getElementById("viewerBody"),
+    viewerMeta: document.getElementById("viewerMeta"),
+    viewerClose: document.getElementById("viewerClose"),
+    viewerDownload: document.getElementById("viewerDownload"),
     fileInput: document.getElementById("fileInput"),
     toast: document.getElementById("toast"),
   };
@@ -67,11 +74,16 @@
     return (dir === "/" ? "" : dir) + "/" + name;
   }
 
+  function extOf(name) {
+    var i = name.lastIndexOf(".");
+    return i < 0 ? "" : name.slice(i + 1).toLowerCase();
+  }
+
   // ---------- 图标 ----------
 
   var EXT_TYPES = {
-    image: ["jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "svg", "ico"],
-    video: ["mp4", "mkv", "avi", "mov", "webm", "3gp", "flv", "ts"],
+    image: ["jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "svg", "ico", "avif"],
+    video: ["mp4", "mkv", "avi", "mov", "webm", "3gp", "flv", "ts", "m4v"],
     audio: ["mp3", "flac", "wav", "aac", "ogg", "m4a", "opus", "wma"],
     archive: ["zip", "rar", "7z", "tar", "gz", "bz2", "xz", "iso"],
     doc: ["txt", "md", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv", "epub"],
@@ -80,7 +92,7 @@
 
   function typeOf(name, isDir) {
     if (isDir) return "folder";
-    var ext = name.split(".").pop().toLowerCase();
+    var ext = extOf(name);
     for (var t in EXT_TYPES) {
       if (EXT_TYPES[t].indexOf(ext) >= 0) return t;
     }
@@ -110,8 +122,7 @@
 
   function renderCrumbs(path) {
     el.crumbs.textContent = "";
-    var btnHome = crumbButton("根目录", "/");
-    el.crumbs.appendChild(btnHome);
+    el.crumbs.appendChild(crumbButton("根目录", "/"));
     var parts = path.split("/").filter(Boolean);
     var acc = "";
     for (var i = 0; i < parts.length; i++) {
@@ -193,7 +204,7 @@
     arrow.setAttribute("aria-hidden", "true");
     arrow.innerHTML = isDir
       ? '<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-      : '<path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+      : '<path d="M5 12h14m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
     action.appendChild(arrow);
     row.appendChild(action);
 
@@ -202,13 +213,123 @@
         navigate(joinPath(state.path, entry.n));
       });
     } else {
-      row.style.cursor = "pointer";
       row.addEventListener("click", function () {
-        location.href = api("download", joinPath(state.path, entry.n));
+        openFile(entry);
       });
     }
     return row;
   }
+
+  // ---------- 文件预览 / 下载 ----------
+
+  var TEXT_EXTS = ["txt", "md", "log", "json", "csv", "xml", "ini", "conf", "yml", "yaml", "html", "htm", "css", "js"];
+  var IMAGE_EXTS = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "ico", "avif"];
+  var VIDEO_EXTS = ["mp4", "webm", "m4v", "mov", "3gp"];
+  var AUDIO_EXTS = ["mp3", "wav", "aac", "ogg", "m4a", "opus", "flac"];
+  var TEXT_MAX = 512 * 1024;
+
+  var currentFile = null;
+
+  function openFile(entry) {
+    var rel = joinPath(state.path, entry.n);
+    var ext = extOf(entry.n);
+    var url = api("download", rel);
+
+    if (IMAGE_EXTS.indexOf(ext) >= 0 && entry.s <= 64 * 1024 * 1024) {
+      showViewer(entry, rel, "image", url);
+    } else if (VIDEO_EXTS.indexOf(ext) >= 0) {
+      showViewer(entry, rel, "video", url);
+    } else if (AUDIO_EXTS.indexOf(ext) >= 0) {
+      showViewer(entry, rel, "audio", url);
+    } else if (ext === "pdf" && entry.s <= 128 * 1024 * 1024) {
+      showViewer(entry, rel, "pdf", url);
+    } else if (TEXT_EXTS.indexOf(ext) >= 0 && entry.s <= TEXT_MAX) {
+      showViewer(entry, rel, "text", url);
+    } else {
+      // 无法预览的类型直接下载
+      location.href = url;
+    }
+  }
+
+  function showViewer(entry, rel, kind, url) {
+    currentFile = { entry: entry, rel: rel, url: url };
+
+    el.viewerName.textContent = entry.n;
+    el.viewerMeta.textContent = fmtSize(entry.s) + (entry.m ? " · " + fmtDate(entry.m) : "");
+    el.viewerBody.textContent = "";
+
+    if (kind === "image") {
+      var img = document.createElement("img");
+      img.alt = entry.n;
+      img.src = url;
+      el.viewerBody.appendChild(img);
+    } else if (kind === "video") {
+      var v = document.createElement("video");
+      v.controls = true;
+      v.autoplay = true;
+      v.playsInline = true;
+      v.src = url;
+      el.viewerBody.appendChild(v);
+      v.addEventListener("error", function () { viewerFallback("此视频格式无法在浏览器内播放，请下载后观看"); });
+    } else if (kind === "audio") {
+      var box = document.createElement("div");
+      box.className = "viewer-hint";
+      box.textContent = entry.n;
+      var a = document.createElement("audio");
+      a.controls = true;
+      a.autoplay = true;
+      a.src = url;
+      el.viewerBody.appendChild(box);
+      el.viewerBody.appendChild(a);
+      a.addEventListener("error", function () { viewerFallback("此音频格式无法在浏览器内播放，请下载后收听"); });
+    } else if (kind === "pdf") {
+      var f = document.createElement("iframe");
+      f.src = url;
+      el.viewerBody.appendChild(f);
+    } else if (kind === "text") {
+      fetch(url)
+        .then(function (r) { return r.text(); })
+        .then(function (text) {
+          var pre = document.createElement("pre");
+          pre.textContent = text;
+          el.viewerBody.textContent = "";
+          el.viewerBody.appendChild(pre);
+        })
+        .catch(function () { viewerFallback("无法读取文件内容"); });
+    }
+
+    el.viewerBackdrop.hidden = false;
+    el.viewer.hidden = false;
+    requestAnimationFrame(function () {
+      el.viewerBackdrop.classList.add("show");
+      el.viewer.classList.add("show");
+    });
+  }
+
+  function viewerFallback(msg) {
+    el.viewerBody.textContent = "";
+    var hint = document.createElement("div");
+    hint.className = "viewer-hint";
+    hint.textContent = msg;
+    el.viewerBody.appendChild(hint);
+  }
+
+  function closeViewer() {
+    currentFile = null;
+    el.viewer.classList.remove("show");
+    el.viewerBackdrop.classList.remove("show");
+    setTimeout(function () {
+      el.viewer.hidden = true;
+      el.viewerBackdrop.hidden = true;
+      el.viewerBody.textContent = "";
+    }, 220);
+  }
+
+  el.viewerClose.addEventListener("click", closeViewer);
+  el.viewerBackdrop.addEventListener("click", closeViewer);
+  el.viewerDownload.addEventListener("click", function () {
+    if (currentFile) location.href = currentFile.url;
+  });
 
   // ---------- 导航 ----------
 
@@ -232,6 +353,7 @@
 
     fetch(api("list", state.path === "/" ? "" : state.path))
       .then(function (r) {
+        if (r.status === 403) throw new Error("denied");
         if (!r.ok) throw new Error(r.status);
         return r.json();
       })
@@ -240,13 +362,15 @@
         el.loading.hidden = true;
         renderList(dto);
       })
-      .catch(function () {
+      .catch(function (e) {
         state.loading = false;
         el.loading.hidden = true;
         el.fileList.hidden = true;
         el.emptyState.hidden = false;
-        el.emptyTitle.textContent = "加载失败";
-        el.emptySub.textContent = "请检查网络后刷新重试";
+        el.emptyTitle.textContent = e.message === "denied" ? "访问被拒绝" : "加载失败";
+        el.emptySub.textContent = e.message === "denied"
+          ? "链接已失效，或该来源未被允许访问"
+          : "请检查网络后刷新重试";
       });
   }
 
@@ -271,11 +395,13 @@
 
   function closeSheet() {
     el.sheet.classList.remove("show");
+    el.sheet.classList.add("closing");
     el.backdrop.classList.remove("show");
     setTimeout(function () {
       el.sheet.hidden = true;
       el.backdrop.hidden = true;
-    }, 260);
+      el.sheet.classList.remove("closing");
+    }, 240);
   }
 
   function uploadFiles(files) {

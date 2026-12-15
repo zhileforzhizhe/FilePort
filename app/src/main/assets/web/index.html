@@ -66,6 +66,24 @@
     <div class="upload-list" id="uploadList"></div>
   </section>
 
+  <div class="viewer-backdrop" id="viewerBackdrop" hidden></div>
+  <section class="viewer" id="viewer" hidden>
+    <div class="viewer-top">
+      <div class="viewer-name" id="viewerName"></div>
+      <button class="icon-btn viewer-close" id="viewerClose" aria-label="关闭预览">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="viewer-body" id="viewerBody"></div>
+    <div class="viewer-actions">
+      <div class="viewer-meta" id="viewerMeta"></div>
+      <button class="viewer-btn" id="viewerDownload">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        下载
+      </button>
+    </div>
+  </section>
+
   <input type="file" id="fileInput" multiple hidden>
 
   <div class="toast" id="toast" role="status"></div>

@@ -1,6 +1,13 @@
 package com.fileport.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.fileport.app.ui.component.MainPagerState
 import com.fileport.app.ui.component.rememberMainPagerState
 import com.fileport.app.ui.screen.about.AboutScreen
 import com.fileport.app.ui.screen.home.HomePager
@@ -56,11 +64,38 @@ fun MainScreen() {
 
     BackHandler(enabled = showAbout) { showAbout = false }
 
-    if (showAbout) {
-        AboutScreen(onBack = { showAbout = false })
-        return
+    // About 覆盖层带滑入/滑出转场（与 KSU 的导航转场观感一致）
+    AnimatedContent(
+        targetState = showAbout,
+        transitionSpec = {
+            if (targetState) {
+                (fadeIn(tween(240)) + slideInHorizontally(tween(240)) { it / 4 })
+                    .togetherWith(fadeOut(tween(160)))
+            } else {
+                fadeIn(tween(240))
+                    .togetherWith(fadeOut(tween(160)) + slideOutHorizontally(tween(240)) { it / 4 })
+            }
+        },
+        label = "about",
+    ) { about ->
+        if (about) {
+            AboutScreen(onBack = { showAbout = false })
+        } else {
+            MainPagerContent(
+                mainPagerState = mainPagerState,
+                backdrop = backdrop,
+                onOpenAbout = { showAbout = true },
+            )
+        }
     }
+}
 
+@Composable
+private fun MainPagerContent(
+    mainPagerState: MainPagerState,
+    backdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop?,
+    onOpenAbout: () -> Unit,
+) {
     Scaffold(
         bottomBar = {
             Box(Modifier.fillMaxWidth()) {
@@ -78,10 +113,12 @@ fun MainScreen() {
                 )
             }
         },
+        // 弹窗统一渲染在 MainActivity 根 Scaffold 的 MiuixPopupHost（采集盒之外）
+        popupHost = {},
     ) { innerPadding ->
         val bottomPadding = innerPadding.calculateBottomPadding()
         HorizontalPager(
-            state = pagerState,
+            state = mainPagerState.pagerState,
             modifier = Modifier.fillMaxSize(),
         ) { page ->
             when (BottomBarDestination.entries[page]) {
@@ -90,7 +127,7 @@ fun MainScreen() {
                 BottomBarDestination.Log -> LogPager(bottomInnerPadding = bottomPadding)
                 BottomBarDestination.Settings -> SettingsPager(
                     bottomInnerPadding = bottomPadding,
-                    onOpenAbout = { showAbout = true },
+                    onOpenAbout = onOpenAbout,
                 )
             }
         }

@@ -14,6 +14,7 @@ import com.fileport.app.ui.MainScreen
 import com.fileport.app.ui.theme.FilePortTheme
 import com.fileport.app.ui.util.LocalPageBackdrop
 import com.fileport.app.ui.util.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 
 class MainActivity : ComponentActivity() {
@@ -30,18 +31,20 @@ class MainActivity : ComponentActivity() {
             }
             FilePortTheme(darkTheme = darkTheme) {
                 val pageBackdrop = rememberBlurBackdrop(enableBlur = true)
-                CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
-                    Box(
-                        modifier = Modifier
-                            .then(
-                                if (pageBackdrop != null) {
-                                    Modifier.layerBackdrop(pageBackdrop)
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                    ) {
-                        MainScreen()
+                // 结构与 KSU 一致：根 Scaffold 使用默认 popupHost（MiuixPopupHost），
+                // 所有 GlassDialog / 下拉弹层都渲染在这里（位于采集盒之外），
+                // layerBackdrop 采集盒只包页面内容，弹窗采样背景时才不会采到自己。
+                Scaffold {
+                    CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
+                        Box(
+                            modifier = if (pageBackdrop != null) {
+                                Modifier.layerBackdrop(pageBackdrop)
+                            } else {
+                                Modifier
+                            },
+                        ) {
+                            MainScreen()
+                        }
                     }
                 }
             }
